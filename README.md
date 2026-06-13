@@ -6,10 +6,10 @@ PulseFit is a premium, full-stack fitness tracking application engineered to rec
 
 ## Technical Stack & Features
 
-*   **Frontend**: React.js, React Router v6, Axios, Chart.js (`react-chartjs-2`), Lucide React (Icons), Canvas-Confetti (Gains celebration).
-*   **Backend**: Node.js, Express.js (REST API, MVC structure), Morgan (Request Logger), CORS, Custom Global Error Handler.
+*   **Frontend**: React.js, React Router v6.
+*   **Backend**: Node.js, Express.js (REST API, MVC structure),Custom Global Error Handler.
 *   **Database**: MongoDB Atlas or Local MongoDB (Mongoose Schema Modeling).
-*   **Styling**: Modern CSS variables, Glassmorphism backdrop-filters, Harmonious sports-neon color schemes (cyan, emerald, indigo, rose, amber), smooth transitions, custom scrollbars, and fully responsive layouts.
+*   **Styling**: Modern CSS variables, Glassmorphism backdrop-filters.
 
 ---
 
