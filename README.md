@@ -1,6 +1,6 @@
-# FitPlus - MERN Stack Fitness Tracker
+# PulseFit - MERN Stack Fitness Tracker (with MET Calculator & Goals)
 
-FitPlus is a premium, full-stack fitness tracking application engineered to record workouts, evaluate health parameters (such as BMI status), and display rolling analytics. The application features a sleek dark glassmorphic design system, custom typography, reactive input controls, responsive layouts, and rich interactive graphs.
+PulseFit is a premium, full-stack fitness tracking application engineered to record workouts, evaluate health parameters (such as BMI status), calculate calorie burn metrics using MET coefficients, and track fitness goals. The application features a sleek dark glassmorphic design system, custom typography, reactive input controls, responsive layouts, and rich interactive graphs.
 
 ---
 
@@ -13,46 +13,39 @@ FitPlus is a premium, full-stack fitness tracking application engineered to reco
 
 ---
 
-## Project Structure
+## Key Refactored Features
 
-```text
-/project
-├── server/                       # Express Backend
-│   ├── config/db.js              # Mongoose MongoDB Connection
-│   ├── controllers/              # REST Controller Logic
-│   ├── models/Workout.js         # Mongoose Workout Schema
-│   ├── routes/workoutRoutes.js   # Route-to-Controller mapping
-│   ├── middleware/               # Express error handler middleware
-│   ├── server.js                 # App Entrypoint
-│   ├── .env                      # Live configs (Git ignored)
-│   └── .env.example              # Configuration template
-├── client/                       # React Frontend (Vite)
-│   ├── src/
-│   │   ├── components/           # Navbar, StatsCard, WorkoutCard/Form, BMIGauge
-│   │   ├── pages/                # Dashboard, Workouts, Analytics, BMICalculator
-│   │   ├── services/api.js       # Axios REST Client configuration
-│   │   ├── App.jsx               # App routing coordinator
-│   │   ├── index.css             # Unified global design system
-│   │   └── main.jsx              # Client compiler script
-│   └── package.json              # Frontend modules
-└── README.md                     # Documentation (This file)
-```
+### 1. Unified Shared Workspace (No Auth)
+All authentication gates (Login/Register prompts, token interceptors, and user schema bindings) have been removed. The application opens directly to your fitness metrics dashboard, making it accessible to any client instantly.
+
+### 2. MET-based Calorie Burn Calculator
+Metabolic Equivalent of Task (MET) measures energy cost for active body movements. PulseFit calculates active energy expenditure using the formula:
+`Calories Burned = (MET * 3.5 * weight_kg / 200) * duration_min`
+
+*   **In Workout Form**: Toggle "Auto-Calculate Calories" inside the workout creator, enter your weight, select the workout type, and watch PulseFit automatically calculate and fill the "Calories Burned" field in real-time.
+*   **Standalone Calculator**: Navigate to the **Fitness Tools** tab and toggle the **MET Calorie Burn** sub-tab to instantly estimate energy expenditures for walking, running, swimming, cycling, and more.
+
+### 3. Goal Tracking System
+Set and monitor active weekly/monthly goals directly in MongoDB:
+*   **Workouts Count Goals**: e.g., Complete a target of 5 sessions this week.
+*   **Calories Burned Goals**: e.g., Burn a target of 2500 kcal this week.
+*   **Visual Progress bars**: Compiles real-time metrics comparing your rolling logged workouts (last 7 days for weekly, last 30 days for monthly) against your goal targets. It displays custom visual progress bars on both the Goals page and the primary Dashboard cockpit.
 
 ---
 
 ## Setup & Running Instructions
 
-Follow these step-by-step instructions to get the backend server and frontend client running in your local workspace.
+Follow these instructions to get the backend server and frontend client running in your local workspace.
 
 ### Prerequisites
 *   [Node.js](https://nodejs.org/) installed (v16.0.0 or higher recommended).
-*   [MongoDB](https://www.mongodb.com/) installed locally **OR** a [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) account.
+*   [MongoDB](https://www.mongodb.com/) running locally **OR** a [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) cloud database.
 
 ---
 
-### Step 1: Configure the Backend Server
+### Step 1: Configure and Start the Backend Server
 
-1. Open a terminal and navigate to the `server` directory:
+1. Navigate to the `server` directory:
    ```bash
    cd server
    ```
@@ -60,22 +53,11 @@ Follow these step-by-step instructions to get the backend server and frontend cl
    ```bash
    npm install
    ```
-3. Initialize the environment variables. You will find a file named `.env` already initialized for you. If you need to make changes, copy the template and edit it:
-   ```bash
-   cp .env.example .env
-   ```
-4. Verify the parameters in `.env`:
-   *   `PORT`: The port the Express API server listens on (default is `5000`).
+3. Initialize/verify the parameters in `server/.env`:
+   *   `PORT`: The port the API server listens on (default is `5000`).
    *   `MONGO_URI`: The connection string for your database.
        *   **Default local path**: `mongodb://127.0.0.1:27017/fitnesstracker` (Works out-of-the-box if MongoDB is running locally).
-       *   **Atlas Cloud path**: See **MongoDB Atlas Setup Guide** below to connect to a cloud database.
-   *   `NODE_ENV`: Set to `development` or `production`.
-
-5. **Start the API Server**:
-   *   For production:
-       ```bash
-       npm start
-       ```
+4. **Start the API Server**:
    *   For hot-reloading development (recommended):
        ```bash
        npm run dev
@@ -86,7 +68,7 @@ Follow these step-by-step instructions to get the backend server and frontend cl
 
 ### Step 2: Configure and Start the React Frontend
 
-1. Open a new, separate terminal and navigate to the `client` directory:
+1. Navigate to the `client` directory:
    ```bash
    cd client
    ```
@@ -98,24 +80,8 @@ Follow these step-by-step instructions to get the backend server and frontend cl
    ```bash
    npm run dev
    ```
-4. Once compiled, open your browser and navigate to the logged URL:
+4. Once compiled, open your browser and navigate to the URL:
    *   `http://localhost:5173`
-
----
-
-## MongoDB Atlas Setup Guide
-
-To use MongoDB Atlas in the cloud instead of a local database:
-1. Log in to [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).
-2. Create a free shared cluster (M0) in a region of your choice.
-3. Under **Network Access**, allow access from your current IP address (or `0.0.0.0/0` to allow access from anywhere during testing).
-4. Under **Database Access**, create a database user with read/write privileges (choose Username and Password).
-5. Navigate to your cluster home panel, click **Connect**, select **Drivers**, and copy the **Connection String**.
-6. Replace the `MONGO_URI` value in `server/.env` with your string, inserting your username and password:
-   ```text
-   MONGO_URI=mongodb+srv://your_username:your_password@cluster0.abcde.mongodb.net/fitnesstracker?retryWrites=true&w=majority
-   ```
-7. Restart the backend API server. It will automatically connect to your cloud database!
 
 ---
 
@@ -129,40 +95,8 @@ The following routes are implemented and accessible on the Express server:
 | **POST** | `/api/workouts` | Adds a new workout log entry | `{ workoutName, workoutType, duration, caloriesBurned, date? }` |
 | **PUT** | `/api/workouts/:id` | Modifies an existing workout log | `{ workoutName?, workoutType?, duration?, caloriesBurned?, date? }` |
 | **DELETE** | `/api/workouts/:id` | Removes a workout log entry | None |
+| **GET** | `/api/goals` | Fetches all fitness goals | None |
+| **POST** | `/api/goals` | Registers a new fitness target goal | `{ goalType, targetValue, timeframe?, startDate? }` |
+| **PUT** | `/api/goals/:id` | Modifies an existing goal | `{ targetValue?, timeframe?, status? }` |
+| **DELETE** | `/api/goals/:id` | Removes a goal entry | None |
 | **GET** | `/` | API health check route | None |
-
----
-
-## Features Walkthrough
-
-### 1. Dashboard Page (`/`)
-*   Provides modular summary cards calculating:
-    *   **Workouts Completed**: Total number of logs.
-    *   **Calories Burned**: Total cumulative energy output.
-    *   **Avg. Session Duration**: Average training session length in minutes.
-    *   **Active Workout Days**: Number of unique dates on which workouts were registered.
-*   Displays the **3 most recent activities** logged.
-*   Displays a **Health Snapshot** widget showing your latest calculated BMI score and category, with a direct link to re-evaluate.
-
-### 2. Workout Manager Page (`/workouts`)
-*   Maintains a searchable list of logged workouts, complete with quick search matching and select categorization filters (e.g. Cardio, Strength, HIIT, Yoga, Swimming, etc.).
-*   Clicking **Add Workout Log** displays a modal overlay with automatic client-side form validations.
-*   Saving a new workout successfully triggers a **colorful confetti splash** rewarding your consistency!
-*   Includes buttons to dynamically edit details or delete records from the database.
-
-### 3. Progress Analytics Page (`/analytics`)
-*   Integrates **Chart.js** displaying two beautiful progress graphs:
-    1.  **Weekly Calories Burned**: A gradient-filled area line chart summarizing active energy outputs over a rolling 7-day calendar slot.
-    2.  **Monthly Workout Counts**: A bar chart demonstrating training volume across the calendar months of the current year.
-*   Includes analytical tags computing **Weekly Cumulative Output**, **Peak Calorie Burn**, and the year's **Most Active Month**.
-
-### 4. BMI Calculator Page (`/bmi`)
-*   Equipped with a toggle unit system supporting **Metric Units** (cm/kg) and **Imperial Units** (inches/lbs).
-*   Validates parameters and calculates BMI.
-*   Displays an interactive **BMI Speed-Gauge** showing exact category brackets:
-    *   `Underweight` (< 18.5) - Blue Pin
-    *   `Normal Weight` (18.5 - 24.9) - Emerald Pin
-    *   `Overweight` (25 - 29.9) - Amber Pin
-    *   `Obese` (>= 30) - Rose Pin
-*   Yields detailed, curated lifestyle advice including workout variations, meal tips, and recovery habits tailored directly to your score category.
-*   Saves parameters automatically to local storage to seamlessly populate your Dashboard!

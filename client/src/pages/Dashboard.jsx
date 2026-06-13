@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
-import { getWorkouts } from '../services/api';
+import { getWorkouts, getGoals } from '../services/api';
 import StatsCard from '../components/StatsCard';
 import WorkoutCard from '../components/WorkoutCard';
-import { Dumbbell, Flame, Clock, CalendarDays, Activity, ChevronRight, Scale, TrendingUp } from 'lucide-react';
+import { Dumbbell, Flame, Clock, CalendarDays, Activity, ChevronRight, Scale, TrendingUp, Target, Award } from 'lucide-react';
 
 const Dashboard = () => {
   const [workouts, setWorkouts] = useState([]);
+  const [goals, setGoals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [userBmi, setUserBmi] = useState(null);
@@ -15,10 +16,14 @@ const Dashboard = () => {
     const fetchDashboardData = async () => {
       try {
         setLoading(true);
-        const res = await getWorkouts();
-        setWorkouts(res.data || []);
+        const [workoutsRes, goalsRes] = await Promise.all([
+          getWorkouts(),
+          getGoals()
+        ]);
+        setWorkouts(workoutsRes.data || []);
+        setGoals(goalsRes.data || []);
       } catch (err) {
-        setError('Unable to fetch workout metrics. Make sure the API server is active.');
+        setError('Unable to fetch dashboard metrics. Make sure the API server is active.');
       } finally {
         setLoading(false);
       }
@@ -27,8 +32,8 @@ const Dashboard = () => {
     fetchDashboardData();
 
     // Retrieve saved BMI from localStorage
-    const savedBmi = localStorage.getItem('fitplus_bmi');
-    const savedCategory = localStorage.getItem('fitplus_bmi_category');
+    const savedBmi = localStorage.getItem('pulsefit_bmi');
+    const savedCategory = localStorage.getItem('pulsefit_bmi_category');
     if (savedBmi && savedCategory) {
       setUserBmi({
         value: parseFloat(savedBmi),
@@ -37,21 +42,20 @@ const Dashboard = () => {
     }
   }, []);
 
-  // Compute Metrics
+  // Compute Stats Metrics
   const totalWorkouts = workouts.length;
   const totalCalories = workouts.reduce((sum, item) => sum + item.caloriesBurned, 0);
   const avgDuration = totalWorkouts > 0 
     ? Math.round(workouts.reduce((sum, item) => sum + item.duration, 0) / totalWorkouts) 
     : 0;
 
-  // Active days count (unique dates logged)
   const activeDays = new Set(
     workouts.map(item => new Date(item.date).toDateString())
   ).size;
 
   const recentWorkouts = workouts.slice(0, 3); // top 3 recent logs
 
-  // BMI style helpers
+  // BMI helper
   const getBmiCategoryColor = (cat) => {
     const lcat = cat ? cat.toLowerCase() : '';
     if (lcat.includes('normal')) return 'var(--color-emerald)';
@@ -59,6 +63,38 @@ const Dashboard = () => {
     if (lcat.includes('overweight')) return 'var(--color-amber)';
     return 'var(--color-rose)';
   };
+
+  // Helper: Get Workouts logged within a timeframe (Weekly = 7 days, Monthly = 30 days)
+  const getWorkoutsForTimeframe = (frame) => {
+    const limitDate = new Date();
+    const offset = frame === 'Weekly' ? 7 : 30;
+    limitDate.setDate(limitDate.getDate() - offset);
+
+    return workouts.filter(workout => {
+      const wDate = new Date(workout.date);
+      return wDate >= limitDate;
+    });
+  };
+
+  // Helper: Calculate Goal Progress
+  const calculateGoalProgress = (goal) => {
+    const workoutsInFrame = getWorkoutsForTimeframe(goal.timeframe);
+    let actual = 0;
+
+    if (goal.goalType === 'Workouts Count') {
+      actual = workoutsInFrame.length;
+    } else {
+      actual = workoutsInFrame.reduce((sum, w) => sum + w.caloriesBurned, 0);
+    }
+
+    const percentage = goal.targetValue > 0 
+      ? Math.min(100, Math.round((actual / goal.targetValue) * 100)) 
+      : 0;
+
+    return { actual, percentage };
+  };
+
+  const activeGoals = goals.filter(g => g.status === 'Active').slice(0, 2); // Show top 2 active goals
 
   return (
     <div className="container fade-in" style={{ paddingBottom: '60px' }}>
@@ -80,10 +116,16 @@ const Dashboard = () => {
           </p>
         </div>
         
-        <NavLink to="/workouts" className="btn btn-primary">
-          <Dumbbell size={18} />
-          Log Workout
-        </NavLink>
+        <div style={{ display: 'flex', gap: '12px' }}>
+          <NavLink to="/goals" className="btn btn-secondary">
+            <Target size={18} />
+            Goals Manager
+          </NavLink>
+          <NavLink to="/workouts" className="btn btn-primary">
+            <Dumbbell size={18} />
+            Log Workout
+          </NavLink>
+        </div>
       </div>
 
       {loading ? (
@@ -147,7 +189,7 @@ const Dashboard = () => {
           <div className="content-grid">
             {/* Left Hand: Recent workout lists */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', alignItems: 'center' }}>
                 <h3 style={{ fontSize: '1.25rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   Recent Activities
                 </h3>
@@ -184,13 +226,10 @@ const Dashboard = () => {
                       }}
                       className="workout-item-hover"
                     >
-                      {/* Readonly preview card structure */}
                       <WorkoutCard 
                         workout={workout} 
                         onEdit={() => {}} 
                         onDelete={() => {}}
-                        // Disabling interactivity inside dashboard to keep logs simple, 
-                        // providing direct navigation to Workout page for edits.
                       />
                     </div>
                   ))}
@@ -198,8 +237,71 @@ const Dashboard = () => {
               )}
             </div>
 
-            {/* Right Hand: Health Snippets and mini widgets */}
+            {/* Right Hand: Health Snippets and Goals progress */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              
+              {/* GOAL PROGRESS SUMMARY PANEL */}
+              <div className="glass-container-static" style={{ padding: '24px' }}>
+                <h3 style={{ fontSize: '1.15rem', fontWeight: '700', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Target size={18} color="var(--color-primary)" /> Goal Progress
+                </h3>
+
+                {activeGoals.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '16px 0' }}>
+                    <Target size={28} style={{ opacity: 0.3, marginBottom: '8px' }} />
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+                      No active workout or calorie goals set. Challenge yourself!
+                    </p>
+                    <NavLink to="/goals" className="btn btn-secondary btn-sm" style={{ width: '100%', justifyContent: 'center' }}>
+                      Set Fitness Goals
+                    </NavLink>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    {activeGoals.map(goal => {
+                      const { actual, percentage } = calculateGoalProgress(goal);
+                      const isCompleted = percentage >= 100;
+                      const accentColor = goal.goalType === 'Workouts Count' ? 'var(--color-cyan)' : 'var(--color-emerald)';
+
+                      return (
+                        <div key={goal._id} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
+                            <span style={{ fontWeight: '600', color: 'var(--text-white)' }}>
+                              {goal.timeframe} {goal.goalType}
+                            </span>
+                            <span style={{ color: isCompleted ? 'var(--color-emerald)' : 'var(--text-secondary)', fontWeight: '700' }}>
+                              {isCompleted ? 'Done!' : `${actual} / ${goal.targetValue}`}
+                            </span>
+                          </div>
+
+                          {/* Progress slider */}
+                          <div style={{
+                            height: '6px',
+                            background: 'rgba(255, 255, 255, 0.04)',
+                            borderRadius: '99px',
+                            width: '100%',
+                            position: 'relative',
+                            overflow: 'hidden'
+                          }}>
+                            <div style={{
+                              width: `${percentage}%`,
+                              height: '100%',
+                              background: isCompleted ? 'var(--color-emerald)' : accentColor,
+                              borderRadius: '99px',
+                              transition: 'width 0.6s ease'
+                            }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                    
+                    <NavLink to="/goals" className="btn btn-secondary btn-sm" style={{ width: '100%', justifyContent: 'center', marginTop: '4px' }}>
+                      Manage Goals ({goals.length})
+                    </NavLink>
+                  </div>
+                )}
+              </div>
+
               {/* BMI Summary Mini Widget */}
               <div className="glass-container-static" style={{ padding: '24px', position: 'relative' }}>
                 <h3 style={{ fontSize: '1.15rem', fontWeight: '700', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -227,18 +329,15 @@ const Dashboard = () => {
                       </span>
                       <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: '600' }}>BMI Score</span>
                     </div>
-                    <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: '1.4' }}>
-                      Updates on your body composition are saved here. Recalculate your BMI details for revised targets.
-                    </p>
                     <NavLink to="/bmi" className="btn btn-secondary btn-sm" style={{ textAlign: 'center', justifyContent: 'center' }}>
-                      Open BMI Calculator
+                      Open Fitness Tools
                     </NavLink>
                   </div>
                 ) : (
                   <div style={{ textAlign: 'center', padding: '16px 0' }}>
                     <Scale size={28} style={{ opacity: 0.3, marginBottom: '8px' }} />
                     <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>
-                      BMI metrics are not calculated yet. Input height/weight parameters for comprehensive analytics.
+                      BMI metrics are not calculated yet.
                     </p>
                     <NavLink to="/bmi" className="btn btn-secondary btn-sm" style={{ width: '100%', justifyContent: 'center' }}>
                       Calculate BMI Now
@@ -257,7 +356,7 @@ const Dashboard = () => {
                   <TrendingUp size={18} color="var(--color-primary)" /> Daily Motivation
                 </h3>
                 <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: '1.5', marginBottom: '16px' }}>
-                  "Small daily improvements over time lead to stunning results. Track your workouts, log your gains, and let the charts reveal your consistency!"
+                  "Consistency is the key. Set your daily targets, monitor your progress bar, and witness your fitness transformation day by day!"
                 </p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <div style={{
@@ -270,12 +369,13 @@ const Dashboard = () => {
                     justifyContent: 'center',
                     fontSize: '0.85rem'
                   }}>
-                    💪
+                    🏆
                   </div>
-                  <span style={{ fontSize: '0.78rem', fontWeight: '600', color: 'var(--text-white)' }}>FitPlus Motivation Engine</span>
+                  <span style={{ fontSize: '0.78rem', fontWeight: '600', color: 'var(--text-white)' }}>PulseFit Motivation Engine</span>
                 </div>
               </div>
             </div>
+
           </div>
         </>
       )}
@@ -285,7 +385,6 @@ const Dashboard = () => {
         .workout-item-hover:hover {
           transform: translateY(-2px);
         }
-        /* Hide actions on dashboard list to make it cleaner */
         .workout-item-hover button {
           display: none !important;
         }

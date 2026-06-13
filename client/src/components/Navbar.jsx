@@ -1,26 +1,18 @@
 import React, { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { Dumbbell, LayoutDashboard, CalendarRange, BarChart3, Scale, Menu, X, LogOut, User } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
+import { Dumbbell, LayoutDashboard, CalendarRange, BarChart3, Scale, Menu, X, Target } from 'lucide-react';
 
 const Navbar = () => {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
 
   const toggleMenu = () => setIsOpen(!isOpen);
 
-  const handleLogoutClick = () => {
-    logout();
-    setIsOpen(false);
-    navigate('/login');
-  };
-
   const navItems = [
     { path: '/', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/workouts', label: 'Workouts', icon: CalendarRange },
+    { path: '/goals', label: 'Goals', icon: Target },
     { path: '/analytics', label: 'Analytics', icon: BarChart3 },
-    { path: '/bmi', label: 'BMI Calculator', icon: Scale },
+    { path: '/bmi', label: 'Fitness Tools', icon: Scale },
   ];
 
   return (
@@ -41,7 +33,7 @@ const Navbar = () => {
         height: 'var(--nav-height)'
       }}>
         {/* Logo */}
-        <NavLink to={user ? "/" : "/login"} style={{
+        <NavLink to="/" style={{
           display: 'flex',
           alignItems: 'center',
           gap: '10px',
@@ -67,130 +59,70 @@ const Navbar = () => {
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent'
           }}>
-            FIT<span style={{ color: 'var(--color-cyan)', WebkitTextFillColor: 'initial', fontWeight: '500' }}>PLUS</span>
+            PULSE<span style={{ color: 'var(--color-cyan)', WebkitTextFillColor: 'initial', fontWeight: '500' }}>FIT</span>
           </span>
         </NavLink>
 
-        {/* Desktop Navigation (Only rendered when user session is active) */}
-        {user ? (
-          <>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }} className="desktop-nav">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.path}
-                    to={item.path}
-                    style={({ isActive }) => ({
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      padding: '10px 16px',
-                      borderRadius: '10px',
-                      textDecoration: 'none',
-                      fontSize: '0.9rem',
-                      fontWeight: '600',
-                      color: isActive ? 'var(--text-white)' : 'var(--text-secondary)',
-                      background: isActive ? 'rgba(99, 102, 241, 0.15)' : 'transparent',
-                      border: isActive ? '1px solid rgba(99, 102, 241, 0.25)' : '1px solid transparent',
-                      transition: 'all 0.2s ease'
-                    })}
-                    className="nav-link-hover"
-                  >
-                    <Icon size={16} />
-                    {item.label}
-                  </NavLink>
-                );
-              })}
-            </div>
-
-            {/* Profile greeting and Logout actions */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }} className="desktop-profile">
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid var(--border-glass)',
-                fontSize: '0.85rem',
-                fontWeight: '600',
-                color: 'var(--text-primary)'
-              }}>
-                <User size={14} color="var(--color-emerald)" />
-                <span>Hi, {user.name.split(' ')[0]}</span>
-              </div>
-              <button 
-                onClick={handleLogoutClick}
-                className="btn btn-secondary btn-sm"
-                style={{ cursor: 'pointer', gap: '6px' }}
+        {/* Desktop Navigation Links */}
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }} className="desktop-nav">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                style={({ isActive }) => ({
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '10px 16px',
+                  borderRadius: '10px',
+                  textDecoration: 'none',
+                  fontSize: '0.9rem',
+                  fontWeight: '600',
+                  color: isActive ? 'var(--text-white)' : 'var(--text-secondary)',
+                  background: isActive ? 'rgba(99, 102, 241, 0.15)' : 'transparent',
+                  border: isActive ? '1px solid rgba(99, 102, 241, 0.25)' : '1px solid transparent',
+                  boxShadow: isActive ? '0 0 15px rgba(99, 102, 241, 0.05)' : 'none',
+                  transition: 'all 0.2s ease'
+                })}
+                className="nav-link-hover"
               >
-                <LogOut size={14} />
-                Logout
-              </button>
-            </div>
-          </>
-        ) : (
-          /* Guest Access Actions */
-          <div style={{ display: 'flex', gap: '12px' }}>
-            <NavLink to="/login" className="btn btn-secondary btn-sm" style={{ textDecoration: 'none' }}>
-              Sign In
-            </NavLink>
-            <NavLink to="/register" className="btn btn-primary btn-sm" style={{ textDecoration: 'none' }}>
-              Sign Up
-            </NavLink>
-          </div>
-        )}
+                <Icon size={16} />
+                {item.label}
+              </NavLink>
+            );
+          })}
+        </div>
 
-        {/* Mobile Hamburger Toggle (Only for logged in users) */}
-        {user && (
-          <button 
-            onClick={toggleMenu} 
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-white)',
-              cursor: 'pointer',
-              display: 'none',
-              alignItems: 'center'
-            }}
-            className="mobile-toggle"
-          >
-            {isOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
-        )}
+        {/* Mobile Hamburger Toggle */}
+        <button 
+          onClick={toggleMenu} 
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: 'var(--text-white)',
+            cursor: 'pointer',
+            display: 'none',
+            alignItems: 'center'
+          }}
+          className="mobile-toggle"
+        >
+          {isOpen ? <X size={24} /> : <Menu size={24} />}
+        </button>
       </div>
 
       {/* Mobile Navigation Dropdown */}
-      {user && isOpen && (
+      {isOpen && (
         <div style={{
           display: 'none',
           flexDirection: 'column',
-          gap: '12px',
-          padding: '16px 24px 24px',
+          gap: '10px',
+          padding: '16px 24px',
           borderTop: '1px solid var(--border-glass)',
           background: 'rgba(7, 10, 19, 0.95)',
           backdropFilter: 'blur(20px)'
         }} className="mobile-nav">
-          {/* Mobile greeting */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '10px 16px',
-            borderRadius: '8px',
-            background: 'rgba(255, 255, 255, 0.03)',
-            fontSize: '0.9rem',
-            fontWeight: '600',
-            color: 'var(--text-primary)',
-            marginBottom: '4px'
-          }}>
-            <User size={16} color="var(--color-emerald)" />
-            <span>Hi, {user.name}</span>
-          </div>
-
-          {/* Links */}
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -217,26 +149,13 @@ const Navbar = () => {
               </NavLink>
             );
           })}
-
-          {/* Mobile Logout */}
-          <button 
-            onClick={handleLogoutClick}
-            className="btn btn-danger"
-            style={{ width: '100%', marginTop: '8px', justifyContent: 'center' }}
-          >
-            <LogOut size={16} />
-            Logout
-          </button>
         </div>
       )}
 
-      {/* Embedded CSS rules for media-queries */}
+      {/* Embedded CSS rules specifically to manage mobile and desktop responsiveness of Navbar */}
       <style>{`
         @media (max-width: 768px) {
           .desktop-nav {
-            display: none !important;
-          }
-          .desktop-profile {
             display: none !important;
           }
           .mobile-toggle {

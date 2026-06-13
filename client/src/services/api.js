@@ -9,41 +9,6 @@ const api = axios.create({
   },
 });
 
-// Axios Request Interceptor to automatically attach JWT token
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('fitplus_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
-
-// USER AUTHENTICATION CALLS
-export const loginUser = async (credentials) => {
-  try {
-    const response = await api.post('/users/login', credentials);
-    return response.data; // response contains { success: true, data: { _id, name, email, token } }
-  } catch (error) {
-    console.error('Error logging in user:', error);
-    throw error.response?.data || error.message;
-  }
-};
-
-export const registerUser = async (userData) => {
-  try {
-    const response = await api.post('/users', userData);
-    return response.data; // response contains { success: true, data: { _id, name, email, token } }
-  } catch (error) {
-    console.error('Error registering user:', error);
-    throw error.response?.data || error.message;
-  }
-};
-
 // WORKOUT CRUD CALLS
 export const getWorkouts = async () => {
   try {
@@ -85,11 +50,54 @@ export const deleteWorkout = async (id) => {
   }
 };
 
+// GOALS CRUD CALLS
+export const getGoals = async () => {
+  try {
+    const response = await api.get('/goals');
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching goals:', error);
+    throw error.response?.data || error.message;
+  }
+};
+
+export const createGoal = async (goalData) => {
+  try {
+    const response = await api.post('/goals', goalData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creating goal:', error);
+    throw error.response?.data || error.message;
+  }
+};
+
+export const updateGoal = async (id, goalData) => {
+  try {
+    const response = await api.put(`/goals/${id}`, goalData);
+    return response.data;
+  } catch (error) {
+    console.error(`Error updating goal ${id}:`, error);
+    throw error.response?.data || error.message;
+  }
+};
+
+export const deleteGoal = async (id) => {
+  try {
+    const response = await api.delete(`/goals/${id}`);
+    return response.data;
+  } catch (error) {
+    console.error(`Error deleting goal ${id}:`, error);
+    throw error.response?.data || error.message;
+  }
+};
+
 export default {
-  loginUser,
-  registerUser,
   getWorkouts,
   createWorkout,
   updateWorkout,
   deleteWorkout,
+  getGoals,
+  createGoal,
+  updateGoal,
+  deleteGoal,
 };

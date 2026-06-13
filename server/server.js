@@ -4,7 +4,7 @@ const morgan = require('morgan');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 const workoutRoutes = require('./routes/workoutRoutes');
-const userRoutes = require('./routes/userRoutes'); // Import User Auth Routes
+const goalRoutes = require('./routes/goalRoutes'); // Import Goal Routes
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 // Load environment variables
@@ -27,7 +27,7 @@ if (process.env.NODE_ENV === 'development') {
 
 // API Routes
 app.use('/api/workouts', workoutRoutes);
-app.use('/api/users', userRoutes); // Mount User Auth Routes
+app.use('/api/goals', goalRoutes); // Mount Goal Routes
 
 // Health check endpoint
 app.get('/', (req, res) => {
@@ -46,6 +46,6 @@ const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
   console.log(`\x1b[36m[Server] Running in ${process.env.NODE_ENV} mode on port ${PORT}\x1b[0m`);
-  console.log(`\x1b[35m[API Access] http://localhost:${PORT}/api/workouts\x1b[0m`);
-  console.log(`\x1b[35m[Auth Access] http://localhost:${PORT}/api/users\x1b[0m`);
+  console.log(`\x1b[35m[Workouts Access] http://localhost:${PORT}/api/workouts\x1b[0m`);
+  console.log(`\x1b[35m[Goals Access] http://localhost:${PORT}/api/goals\x1b[0m`);
 });

@@ -1,12 +1,11 @@
 const Workout = require('../models/Workout');
 
-// @desc    Get all workouts of the logged-in user
+// @desc    Get all workouts
 // @route   GET /api/workouts
-// @access  Private
+// @access  Public
 const getWorkouts = async (req, res, next) => {
   try {
-    // Scope results to the active authenticated user only
-    const workouts = await Workout.find({ user: req.user._id }).sort({ date: -1 });
+    const workouts = await Workout.find().sort({ date: -1 });
     res.status(200).json({
       success: true,
       count: workouts.length,
@@ -17,9 +16,9 @@ const getWorkouts = async (req, res, next) => {
   }
 };
 
-// @desc    Create a new workout for the logged-in user
+// @desc    Create a new workout
 // @route   POST /api/workouts
-// @access  Private
+// @access  Public
 const createWorkout = async (req, res, next) => {
   try {
     const { workoutName, workoutType, duration, caloriesBurned, date } = req.body;
@@ -30,9 +29,7 @@ const createWorkout = async (req, res, next) => {
       throw new Error('Please fill all required fields: workoutName, workoutType, duration, caloriesBurned');
     }
 
-    // Attach user ownership context
     const workout = await Workout.create({
-      user: req.user._id,
       workoutName,
       workoutType,
       duration,
@@ -49,9 +46,9 @@ const createWorkout = async (req, res, next) => {
   }
 };
 
-// @desc    Update an existing workout belonging to user
+// @desc    Update an existing workout
 // @route   PUT /api/workouts/:id
-// @access  Private
+// @access  Public
 const updateWorkout = async (req, res, next) => {
   try {
     const workout = await Workout.findById(req.params.id);
@@ -61,15 +58,9 @@ const updateWorkout = async (req, res, next) => {
       throw new Error(`Workout not found with ID ${req.params.id}`);
     }
 
-    // Security check: Ensure logged-in user owns this workout record
-    if (workout.user.toString() !== req.user._id.toString()) {
-      res.status(401);
-      throw new Error('Not authorized to update this workout record');
-    }
-
     const { workoutName, workoutType, duration, caloriesBurned, date } = req.body;
 
-    // Build update data object
+    // Build update object
     const updateData = {};
     if (workoutName !== undefined) updateData.workoutName = workoutName;
     if (workoutType !== undefined) updateData.workoutType = workoutType;
@@ -95,9 +86,9 @@ const updateWorkout = async (req, res, next) => {
   }
 };
 
-// @desc    Delete a workout belonging to user
+// @desc    Delete a workout
 // @route   DELETE /api/workouts/:id
-// @access  Private
+// @access  Public
 const deleteWorkout = async (req, res, next) => {
   try {
     const workout = await Workout.findById(req.params.id);
@@ -105,12 +96,6 @@ const deleteWorkout = async (req, res, next) => {
     if (!workout) {
       res.status(404);
       throw new Error(`Workout not found with ID ${req.params.id}`);
-    }
-
-    // Security check: Ensure logged-in user owns this workout record
-    if (workout.user.toString() !== req.user._id.toString()) {
-      res.status(401);
-      throw new Error('Not authorized to delete this workout record');
     }
 
     await Workout.findByIdAndDelete(req.params.id);

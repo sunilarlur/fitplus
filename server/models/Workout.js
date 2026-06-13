@@ -2,11 +2,6 @@ const mongoose = require('mongoose');
 
 const workoutSchema = new mongoose.Schema(
   {
-    user: {
-      type: mongoose.Schema.Types.ObjectId,
-      required: true,
-      ref: 'User'
-    },
     workoutName: {
       type: String,
       required: [true, 'Please add a workout name'],

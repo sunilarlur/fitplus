@@ -6,16 +6,15 @@ const {
   updateWorkout,
   deleteWorkout
 } = require('../controllers/workoutController');
-const { protect } = require('../middleware/authMiddleware');
 
-// Map base routes - secured with protect middleware
+// Map base routes
 router.route('/')
-  .get(protect, getWorkouts)
-  .post(protect, createWorkout);
+  .get(getWorkouts)
+  .post(createWorkout);
 
-// Map specific ID routes - secured with protect middleware
+// Map specific ID routes
 router.route('/:id')
-  .put(protect, updateWorkout)
-  .delete(protect, deleteWorkout);
+  .put(updateWorkout)
+  .delete(deleteWorkout);
 
 module.exports = router;
