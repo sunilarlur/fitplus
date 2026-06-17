@@ -1,4 +1,4 @@
-# PulseFit - MERN Stack Fitness Tracker (with MET Calculator & Goals)
+# Fitplus - MERN Stack Fitness Tracker (with MET Calculator & Goals)
 
 PulseFit is a premium, full-stack fitness tracking application engineered to record workouts, evaluate health parameters (such as BMI status), calculate calorie burn metrics using MET coefficients, and track fitness goals. The application features a sleek dark glassmorphic design system, custom typography, reactive input controls, responsive layouts, and rich interactive graphs.
 
